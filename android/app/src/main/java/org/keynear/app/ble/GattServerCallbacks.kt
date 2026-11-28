@@ -5,9 +5,11 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCharacteristic
 import android.bluetooth.BluetoothGattServerCallback
+import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.util.Log
 import org.keynear.app.bridge.CoreClientProvider
+import org.keynear.app.ui.model.BluetoothStatus
 import org.keynear.app.ui.model.PendingPairingUi
 import uniffi.keynear_core.FfiDeviceRole
 import uniffi.keynear_core.FfiNoisePairingSession
@@ -205,5 +207,59 @@ internal fun GattSession.handlePairingTxWrite(
     }
     if (shouldNotifyUi) {
         BleScanner.notifyUiRefresh()
+    }
+}
+
+@SuppressLint("MissingPermission")
+internal fun GattSession.resolveRemoteDevice(context: Context, peerAddress: String): BluetoothDevice? {
+    if (!KeynearBleConstants.hasConnectPermission(context)) {
+        CoreClientProvider.init(context).updateBluetoothStatus(
+            BluetoothStatus.MISSING_PERMISSION,
+            "Bluetooth connect permission is required to pair.",
+        )
+        return null
+    }
+    val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter ?: return null
+    return runCatching { adapter.getRemoteDevice(peerAddress) }.getOrNull()
+}
+
+@SuppressLint("MissingPermission")
+internal fun GattSession.connectInitiatorLocked(
+    context: Context,
+    device: BluetoothDevice,
+    peerAddress: String,
+    session: FfiNoisePairingSession,
+): BluetoothGatt? {
+    val old = activeClientGatt
+    activeSession = session
+    activePeerAddress = peerAddress
+    activeDeviceForNotification = null
+    pendingLocalExport = null
+    pendingPeerExport = null
+    pendingLanExchangePeerId = null
+    activeClientGatt = device.connectGatt(
+        context,
+        false,
+        buildGattClientCallback(context.applicationContext, peerAddress),
+        BluetoothDevice.TRANSPORT_LE,
+    )
+    return old
+}
+
+@SuppressLint("MissingPermission")
+internal fun GattSession.sendPairingExport(
+    context: Context,
+    clientGatt: BluetoothGatt?,
+    responderDevice: BluetoothDevice?,
+    rxChar: BluetoothGattCharacteristic?,
+    export: ByteArray,
+) {
+    if (!KeynearBleConstants.hasConnectPermission(context)) return
+    clientGatt
+        ?.getService(KeynearBleConstants.SERVICE_UUID)
+        ?.getCharacteristic(KeynearBleConstants.PAIRING_TX_CHAR_UUID)
+        ?.let { txChar -> KeynearBleGattCompat.writeCharacteristicCompat(clientGatt, txChar, export) }
+    if (responderDevice != null && rxChar != null) {
+        KeynearBleGattCompat.notifyCharacteristicCompat(gattServer, responderDevice, rxChar, export)
     }
 }

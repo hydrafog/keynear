@@ -124,16 +124,7 @@ object GattSession {
 
     @SuppressLint("MissingPermission")
     fun initiatePairing(context: Context, peerAddress: String): Boolean {
-        if (!KeynearBleConstants.hasConnectPermission(context)) {
-            CoreClientProvider.init(context).updateBluetoothStatus(
-                BluetoothStatus.MISSING_PERMISSION,
-                "Bluetooth connect permission is required to pair.",
-            )
-            return false
-        }
-        val manager = context.getSystemService(BluetoothManager::class.java) ?: return false
-        val adapter = manager.adapter ?: return false
-        val device = runCatching { adapter.getRemoteDevice(peerAddress) }.getOrNull() ?: return false
+        val device = resolveRemoteDevice(context, peerAddress) ?: return false
         val needsReject = synchronized(pairingLock) {
             if (activeSession == null) {
                 false
@@ -146,7 +137,7 @@ object GattSession {
         if (needsReject) rejectActivePairing(context)
         val client = CoreClientProvider.init(context)
         val privKey = client.getOrCreateStaticPrivateKey()
-        try {
+        return try {
             val session = FfiNoisePairingSession.newInitiator(
                 localStaticPrivate = privKey,
                 localDeviceId = client.localDeviceId(),
@@ -155,27 +146,14 @@ object GattSession {
                 capabilityFlags = KeynearBleConstants.ANDROID_CAPABILITY_FLAGS,
             )
             val previousGatt = synchronized(pairingLock) {
-                val old = activeClientGatt
-                activeSession = session
-                activePeerAddress = peerAddress
-                activeDeviceForNotification = null
-                pendingLocalExport = null
-                pendingPeerExport = null
-                pendingLanExchangePeerId = null
-                activeClientGatt = device.connectGatt(
-                    context,
-                    false,
-                    buildGattClientCallback(context.applicationContext, peerAddress),
-                    BluetoothDevice.TRANSPORT_LE,
-                )
-                old
+                connectInitiatorLocked(context, device, peerAddress, session)
             }
             runCatching { previousGatt?.close() }
-            return true
+            true
         } catch (t: Throwable) {
             Log.w(TAG, "initiate_pairing_failed", t)
             client.updateBluetoothStatus(BluetoothStatus.READY, t.message)
-            return false
+            false
         } finally {
             privKey.fill(0)
         }
@@ -220,22 +198,10 @@ object GattSession {
                 state = runCatching { session.state() }.getOrNull(),
                 hasBufferedPeerExport = pendingPeerExport != null,
                 approveAndBuildExport = {
-                    val export = session.approveAndBuildExport()
-                    pendingLocalExport = export
-                    export
+                    session.approveAndBuildExport().also { pendingLocalExport = it }
                 },
                 sendExport = { export ->
-                    if (clientGatt != null && KeynearBleConstants.hasConnectPermission(context)) {
-                        val txChar = clientGatt
-                            .getService(KeynearBleConstants.SERVICE_UUID)
-                            ?.getCharacteristic(KeynearBleConstants.PAIRING_TX_CHAR_UUID)
-                        if (txChar != null) {
-                            KeynearBleGattCompat.writeCharacteristicCompat(clientGatt, txChar, export)
-                        }
-                    }
-                    if (responderDevice != null && rxChar != null && KeynearBleConstants.hasConnectPermission(context)) {
-                        KeynearBleGattCompat.notifyCharacteristicCompat(gattServer, responderDevice, rxChar, export)
-                    }
+                    sendPairingExport(context, clientGatt, responderDevice, rxChar, export)
                 },
                 clearPendingPrompt = {
                     client.setPendingPairing(null)
