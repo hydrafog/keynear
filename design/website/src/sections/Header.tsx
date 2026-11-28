@@ -10,35 +10,79 @@ export interface HeaderProps {
   onSelectSlide: (index: number) => void;
 }
 
+const ACCORDION_DURATION_MS = 820;
+const ACCORDION_EASING = 'cubic-bezier(0.42, 0, 0.28, 1)';
+
 export function Header({ darkMode, activeSlide, onToggleTheme, onSelectSlide }: HeaderProps) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const pillRef = useRef<HTMLSpanElement | null>(null);
+  const prevBoxRef = useRef<{ x: number; width: number } | null>(null);
+  const animRef = useRef<Animation | null>(null);
   const [indicator, setIndicator] = useState({ x: 0, width: 0, ready: false });
 
-  const measure = useCallback(() => {
+  const applyPill = useCallback((animate: boolean) => {
     const activeTab = tabRefs.current[activeSlide];
     if (!activeTab) return;
-    setIndicator({
-      x: activeTab.offsetLeft,
-      width: activeTab.offsetWidth,
-      ready: true,
-    });
+    const next = { x: activeTab.offsetLeft, width: activeTab.offsetWidth };
+    const prev = prevBoxRef.current;
+    prevBoxRef.current = next;
+    setIndicator({ x: next.x, width: next.width, ready: true });
+
+    const pill = pillRef.current;
+    if (!animate || !prev || !pill || typeof pill.animate !== 'function') return;
+    if (prev.x === next.x && prev.width === next.width) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    animRef.current?.cancel();
+
+    const movingRight = next.x > prev.x;
+    const distance = Math.abs(next.x - prev.x);
+    const leadShift = distance * 0.12;
+
+    const midX = movingRight ? prev.x + leadShift : next.x;
+    const midRight = movingRight
+      ? next.x + next.width
+      : prev.x + prev.width - leadShift;
+    const midWidth = Math.max(next.width, midRight - midX);
+
+    animRef.current = pill.animate(
+      [
+        {
+          transform: `translate3d(${prev.x}px, 0, 0)`,
+          width: `${prev.width}px`,
+        },
+        {
+          offset: 0.45,
+          transform: `translate3d(${midX}px, 0, 0)`,
+          width: `${midWidth}px`,
+        },
+        {
+          transform: `translate3d(${next.x}px, 0, 0)`,
+          width: `${next.width}px`,
+        },
+      ],
+      {
+        duration: ACCORDION_DURATION_MS,
+        easing: ACCORDION_EASING,
+      },
+    );
   }, [activeSlide]);
 
   useLayoutEffect(() => {
-    measure();
-  }, [measure]);
+    applyPill(true);
+  }, [applyPill]);
 
   useEffect(() => {
     const track = trackRef.current;
     if (!track || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => measure());
+    const observer = new ResizeObserver(() => applyPill(false));
     observer.observe(track);
     return () => observer.disconnect();
-  }, [measure]);
+  }, [applyPill]);
 
   return (
-    <header className="kn-nav-bar relative shrink-0">
+    <header className="kn-nav-bar kn-header-in relative shrink-0">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-6 sm:px-6 lg:px-8">
         <a
           href="#main-content"
@@ -48,7 +92,10 @@ export function Header({ darkMode, activeSlide, onToggleTheme, onSelectSlide }: 
           }}
           className="kn-interactive group flex shrink-0 items-center gap-2.5 rounded-xl py-1 pr-2 text-lg font-extrabold tracking-tight"
         >
-          <KeynearIcon size={32} className="transition-transform duration-300 group-hover:scale-105" />
+          <KeynearIcon
+            size={32}
+            className="kn-accent-text transition-transform duration-500 group-hover:scale-105"
+          />
           <span>Keynear</span>
         </a>
 
@@ -57,13 +104,17 @@ export function Header({ darkMode, activeSlide, onToggleTheme, onSelectSlide }: 
             type="button"
             onClick={onToggleTheme}
             aria-label={darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="kn-theme-btn kn-btn-tonal kn-interactive kn-press flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl"
+            data-dark={darkMode ? 'true' : 'false'}
+            className="kn-theme-btn kn-btn-tonal kn-interactive kn-press relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl"
           >
-            {darkMode ? (
-              <Sun className="kn-theme-icon h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Moon className="kn-theme-icon h-4 w-4" aria-hidden="true" />
-            )}
+            <Sun
+              className="kn-theme-swap kn-theme-sun absolute h-4 w-4"
+              aria-hidden="true"
+            />
+            <Moon
+              className="kn-theme-swap kn-theme-moon absolute h-4 w-4"
+              aria-hidden="true"
+            />
           </button>
 
           <div
@@ -73,6 +124,7 @@ export function Header({ darkMode, activeSlide, onToggleTheme, onSelectSlide }: 
             className="kn-surface relative inline-flex items-center rounded-full p-1"
           >
             <span
+              ref={pillRef}
               aria-hidden="true"
               className="kn-seg-indicator kn-accent-tonal pointer-events-none absolute bottom-1 top-1 left-0 rounded-full"
               style={{
@@ -93,7 +145,7 @@ export function Header({ darkMode, activeSlide, onToggleTheme, onSelectSlide }: 
                   role="tab"
                   aria-selected={active}
                   onClick={() => onSelectSlide(slide.index)}
-                  className={`kn-interactive relative z-10 inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-bold transition-colors sm:px-3.5 ${
+                  className={`kn-interactive relative z-10 inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-bold transition-colors duration-300 sm:px-3.5 ${
                     active ? 'kn-seg-active-text' : 'kn-text-muted hover:kn-text-primary'
                   }`}
                 >

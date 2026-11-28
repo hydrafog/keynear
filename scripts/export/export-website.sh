@@ -24,7 +24,7 @@ if [[ $# -gt 1 ]]; then
 fi
 
 repo_root="$(git rev-parse --show-toplevel)"
-output_path="${1:-$repo_root/website-export.txt}"
+output_path="${1:-$repo_root/out/website-export.txt}"
 
 mapfile -t files < <(
   git -C "$repo_root" ls-files -- 'design/website' \

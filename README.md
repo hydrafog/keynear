@@ -1,7 +1,7 @@
 <div align="center">
   <img src="assets/brand/icon.svg" width="100" height="100" alt="Keynear logo">
   <h1>Keynear</h1>
-  <p><strong>Background-first, end-to-end encrypted continuity between Linux and Android</strong></p>
+  <p><strong>Encrypted peer-to-peer continuity between Linux and Android</strong></p>
 
   <p>
     <a href="docs/development/timeline.md"><img src="https://img.shields.io/badge/Version-1.3.0--phoenix-7FD4E8?style=flat-square" alt="Version 1.3.0-phoenix"></a>
@@ -13,7 +13,7 @@
   </p>
 </div>
 
-Keynear links a Linux desktop and an Android phone over Bluetooth Low Energy (BLE) and local Wi-Fi QUIC, with no cloud account or relay server. On Linux it runs the `keynear` `systemd --user` daemon with a native `StatusNotifierItem` tray menu and subcommand CLI. On Android it runs a `connectedDevice` foreground service with a Quick Settings tile, the system Share Sheet, and native notifications.
+Keynear connects a Linux desktop and an Android phone over Bluetooth Low Energy and local Wi-Fi QUIC with no cloud account or relay server. Paired devices stream files and folders, sync clipboards and one-time passwords, mirror notifications and media controls, hand off Bluetooth audio, and lock the desktop when the phone leaves range. On Linux, `keynear` runs as a `systemd --user` daemon with a `StatusNotifierItem` tray menu, file-manager actions, and terminal subcommands. The Android app uses a `connectedDevice` foreground service and exposes controls through Quick Settings tiles, the system Share Sheet, and native notifications.
 
 <h3 id="documentation">
   <picture>

@@ -1,10 +1,17 @@
-import type { CSSProperties } from 'react';
-import { useState } from 'react';
+import type { CSSProperties, PointerEvent } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Download } from 'lucide-react';
 import { ProximityHalo } from '../components/ProximityHalo';
 import { ScreenshotFrame } from '../components/ScreenshotFrame';
 import type { ThemeMode } from '../data/site';
 import { LINKS, SCREENSHOTS } from '../data/site';
+
+const HEADLINE_LINES = [
+  ['Your', 'phone', 'and', 'Linux,'],
+  ['working', 'as', 'one.'],
+] as const;
+const FLICK_THRESHOLD_PX = 56;
+const MAX_TILT_DEG = 4;
 
 function GitHubMark() {
   return (
@@ -26,7 +33,14 @@ function GitHubMark() {
 }
 
 type KnDelayStyle = CSSProperties & {
-  '--kn-delay': string;
+  '--kn-delay'?: string;
+};
+
+type FrontCardStyle = CSSProperties & {
+  '--kn-tilt-x'?: string;
+  '--kn-tilt-y'?: string;
+  '--kn-drag-x'?: string;
+  '--kn-drag-rot'?: string;
 };
 
 function delayStyle(ms: number): KnDelayStyle {
@@ -44,38 +58,121 @@ function slotFor(index: number, activeIndex: number, total: number): StackSlot {
 
 export interface HeroProps {
   theme: ThemeMode;
+  frontIndex: number;
+  onSelectShot: (index: number, card: Element) => void;
 }
 
-export function Hero({ theme }: HeroProps) {
-  const [activeIndex, setActiveIndex] = useState(0);
+export function Hero({ theme, frontIndex, onSelectShot }: HeroProps) {
+  const [deckReady, setDeckReady] = useState(false);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const [drag, setDrag] = useState<{ active: boolean; dx: number }>({ active: false, dx: 0 });
+  const dragStartRef = useRef<{ x: number; pointerId: number } | null>(null);
+
+  useEffect(() => {
+    setTilt({ x: 0, y: 0 });
+    setDrag({ active: false, dx: 0 });
+  }, [frontIndex]);
+
+  useEffect(() => {
+    const reduce =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) {
+      setDeckReady(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setDeckReady(true), 220);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const handleFrontPointerMove = (event: PointerEvent<HTMLButtonElement>) => {
+    const start = dragStartRef.current;
+    if (start && start.pointerId === event.pointerId) {
+      const dx = event.clientX - start.x;
+      setDrag({ active: true, dx });
+      return;
+    }
+    if (event.pointerType === 'touch') return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const nx = (event.clientX - rect.left) / rect.width - 0.5;
+    const ny = (event.clientY - rect.top) / rect.height - 0.5;
+    setTilt({
+      x: Number((-ny * 2 * MAX_TILT_DEG).toFixed(2)),
+      y: Number((nx * 2 * MAX_TILT_DEG).toFixed(2)),
+    });
+  };
+
+  const handleFrontPointerDown = (event: PointerEvent<HTMLButtonElement>) => {
+    dragStartRef.current = { x: event.clientX, pointerId: event.pointerId };
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Ignore synthetic events without active pointers.
+    }
+  };
+
+  const finishDrag = (event: PointerEvent<HTMLButtonElement>, cancelled: boolean) => {
+    const start = dragStartRef.current;
+    if (!start || start.pointerId !== event.pointerId) return;
+    dragStartRef.current = null;
+    const dx = event.clientX - start.x;
+    setDrag({ active: false, dx: 0 });
+    setTilt({ x: 0, y: 0 });
+    event.currentTarget.blur();
+
+    if (!cancelled && Math.abs(dx) >= FLICK_THRESHOLD_PX) {
+      const step = dx < 0 ? 1 : -1;
+      const nextIndex = (frontIndex + step + SCREENSHOTS.length) % SCREENSHOTS.length;
+      onSelectShot(nextIndex, event.currentTarget);
+    }
+  };
 
   return (
     <section className="mx-auto flex min-h-full w-full max-w-6xl items-center px-6 pb-10 pt-3 sm:px-6 sm:py-6 lg:px-8">
       <div className="my-auto grid w-full items-center gap-5 sm:gap-8 lg:grid-cols-12 lg:gap-10">
         <div className="min-w-0 lg:col-span-7">
-          <h1 className="kn-display kn-hero-in" style={delayStyle(40)}>
-            Android and Linux, right next door.
+          <h1 className="kn-display" aria-label="Your phone and Linux, working as one.">
+            {HEADLINE_LINES.map((line, lineIdx) => {
+              const offset = lineIdx === 0 ? 0 : HEADLINE_LINES[0].length;
+              return (
+                <span key={lineIdx} className="block">
+                  {line.map((word, wordIdx) => (
+                    <Fragment key={`${word}-${wordIdx}`}>
+                      <span className="kn-word-mask">
+                        <span
+                          className="kn-word-reveal"
+                          style={delayStyle(80 + (offset + wordIdx) * 55)}
+                        >
+                          {word}
+                        </span>
+                      </span>
+                      {wordIdx < line.length - 1 ? ' ' : ''}
+                    </Fragment>
+                  ))}
+                </span>
+              );
+            })}
           </h1>
 
           <p
             className="kn-body kn-hero-in mt-3 max-w-[52ch] kn-text-secondary sm:mt-5"
-            style={delayStyle(140)}
+            style={delayStyle(320)}
           >
-            Send files, sync your clipboard, mirror notifications, and control desktop media
-            directly over Bluetooth and local Wi-Fi.
+            Share files, sync your clipboard, mirror notifications, hand off Bluetooth audio, and
+            lock your desktop by proximity.
           </p>
 
           <div
-            className="kn-hero-in mt-5 flex flex-nowrap items-center gap-2.5 sm:mt-8 sm:gap-3.5"
-            style={delayStyle(240)}
+            className="kn-cta-in mt-5 flex flex-nowrap items-center gap-2.5 sm:mt-8 sm:gap-3.5"
+            style={delayStyle(480)}
           >
             <a
               href={LINKS.releases}
               target="_blank"
               rel="noreferrer"
-              className="kn-btn-primary kn-interactive kn-press inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 text-sm font-bold sm:min-h-[48px] sm:px-6"
+              className="kn-download-btn kn-btn-primary kn-interactive kn-press inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 text-sm font-bold sm:min-h-[48px] sm:px-6"
             >
-              <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <Download className="kn-download-arrow h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
                 Download<span className="hidden sm:inline"> Keynear</span>
               </span>
@@ -88,7 +185,7 @@ export function Hero({ theme }: HeroProps) {
               className="kn-btn-tonal kn-interactive kn-press inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 text-sm font-bold sm:min-h-[48px] sm:px-6"
             >
               <GitHubMark />
-              <span>Read source code</span>
+              <span>View source</span>
             </a>
           </div>
         </div>
@@ -98,19 +195,47 @@ export function Hero({ theme }: HeroProps) {
           style={delayStyle(180)}
         >
           <ProximityHalo />
-          <div className="kn-hero-stack relative w-full">
+          <div
+            className="kn-hero-stack relative w-full"
+            data-deck-ready={deckReady ? 'true' : 'false'}
+          >
             {SCREENSHOTS.map((shot, idx) => {
-              const slot = slotFor(idx, activeIndex, SCREENSHOTS.length);
+              const slot = slotFor(idx, frontIndex, SCREENSHOTS.length);
               const isFront = slot === 'front';
+              const frontStyle: FrontCardStyle | undefined = isFront
+                ? {
+                    '--kn-tilt-x': `${drag.active ? 0 : tilt.x}deg`,
+                    '--kn-tilt-y': `${drag.active ? 0 : tilt.y}deg`,
+                    '--kn-drag-x': `${drag.dx}px`,
+                    '--kn-drag-rot': `${(drag.dx * 0.045).toFixed(2)}deg`,
+                  }
+                : undefined;
+
               return (
                 <button
                   key={shot.id}
                   type="button"
                   data-slot={slot}
+                  data-dragging={isFront && drag.active ? 'true' : 'false'}
                   aria-label={isFront ? `Keynear ${shot.label}` : `Show ${shot.label}`}
                   aria-pressed={isFront}
-                  onClick={() => setActiveIndex(idx)}
-                  className="kn-stack-card kn-interactive block w-full rounded-3xl p-0 text-left"
+                  style={frontStyle}
+                  onPointerDown={isFront ? handleFrontPointerDown : undefined}
+                  onPointerMove={isFront ? handleFrontPointerMove : undefined}
+                  onPointerUp={isFront ? (e) => finishDrag(e, false) : undefined}
+                  onPointerCancel={isFront ? (e) => finishDrag(e, true) : undefined}
+                  onPointerLeave={
+                    isFront
+                      ? () => {
+                          if (!dragStartRef.current) setTilt({ x: 0, y: 0 });
+                        }
+                      : undefined
+                  }
+                  onClick={(event) => {
+                    if (event.detail > 0) event.currentTarget.blur();
+                    if (!isFront) onSelectShot(idx, event.currentTarget);
+                  }}
+                  className="kn-stack-card block w-full rounded-3xl p-0 text-left"
                 >
                   <ScreenshotFrame
                     src={shot.src[theme]}

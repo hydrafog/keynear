@@ -27,16 +27,21 @@ export interface ThemedSource {
   readonly dark: string;
 }
 
+export interface AccentColors {
+  readonly base: string;
+  readonly onAccent: string;
+}
+
 export interface ScreenshotItem {
   readonly id: 'receive' | 'send' | 'settings';
   readonly src: ThemedSource;
   readonly label: string;
   readonly icon: LucideIcon;
+  readonly accent: AccentColors;
 }
 
 export interface CapabilityItem {
   readonly id: 'files' | 'clipboard' | 'media' | 'calls';
-  readonly src: string;
   readonly alt: string;
   readonly title: string;
   readonly detail: string;
@@ -44,10 +49,15 @@ export interface CapabilityItem {
 
 const ASSET_BASE = import.meta.env.BASE_URL;
 
+const GITHUB_URL = 'https://github.com/hydrafog/keynear';
+
+export const VERSION = String(import.meta.env.VITE_APP_VERSION);
+
 export const LINKS = {
-  github: 'https://github.com/hydrafog/keynear',
-  issues: 'https://github.com/hydrafog/keynear/issues',
-  releases: 'https://github.com/hydrafog/keynear/releases',
+  github: GITHUB_URL,
+  issues: `${GITHUB_URL}/issues`,
+  releases: `${GITHUB_URL}/releases`,
+  currentRelease: `${GITHUB_URL}/releases/tag/v${VERSION}`,
 } as const;
 
 export const SLIDES: readonly SlideItem[] = [
@@ -60,22 +70,23 @@ export const PRIVACY_ITEMS: readonly PrivacyItem[] = [
   {
     id: 'telemetry',
     title: 'No telemetry',
-    detail: 'No analytics, crash reports, or cloud relays.',
+    detail: 'Keynear sends no analytics, crash reports, or traffic through cloud servers.',
   },
   {
     id: 'keys',
     title: 'Local keys',
-    detail: 'Stored in Android Keystore and Linux Secret Service.',
+    detail: 'Encryption keys stay inside Android Keystore and your Linux keyring.',
   },
   {
     id: 'memory',
     title: 'Memory only',
-    detail: 'Notifications, calls, and OTPs never hit disk.',
+    detail: 'Mirrored notifications, call details, and verification codes are never written to disk.',
   },
   {
     id: 'permissions',
     title: 'Minimal permissions',
-    detail: 'No fine location, READ_SMS, or password sync.',
+    detail:
+      'Keynear never asks for precise location, full SMS access, or password-manager clipboard data.',
   },
 ];
 
@@ -83,17 +94,17 @@ export const PAIRING_STEPS: readonly PairingStep[] = [
   {
     step: '01',
     title: 'Discover over Bluetooth',
-    detail: 'BLE finds your nearby Linux desktop.',
+    detail: 'Bluetooth Low Energy locates your Linux desktop nearby.',
   },
   {
     step: '02',
-    title: 'Confirm 6-digit code',
-    detail: 'Verify once to pin X25519 keys on device.',
+    title: 'Confirm the 6-digit code',
+    detail: 'Match the code on both screens to verify and save encrypted keys.',
   },
   {
     step: '03',
-    title: 'Bridge over Wi-Fi',
-    detail: 'Everything moves directly over your LAN.',
+    title: 'Transfer over local Wi-Fi',
+    detail: 'Files, clipboard items, and controls travel directly across your local network.',
   },
 ];
 
@@ -106,6 +117,7 @@ export const SCREENSHOTS: readonly ScreenshotItem[] = [
     },
     label: 'Receive screen',
     icon: Inbox,
+    accent: { base: '#4ABBD5', onAccent: '#FFFFFF' },
   },
   {
     id: 'send',
@@ -115,6 +127,7 @@ export const SCREENSHOTS: readonly ScreenshotItem[] = [
     },
     label: 'Send screen',
     icon: Send,
+    accent: { base: '#8B7CF6', onAccent: '#FFFFFF' },
   },
   {
     id: 'settings',
@@ -124,36 +137,35 @@ export const SCREENSHOTS: readonly ScreenshotItem[] = [
     },
     label: 'Settings screen',
     icon: SlidersHorizontal,
+    accent: { base: '#F2A03D', onAccent: '#FFFFFF' },
   },
 ];
 
 export const CAPABILITIES: readonly CapabilityItem[] = [
   {
     id: 'files',
-    src: `${ASSET_BASE}wireframes/files.png`,
-    alt: 'Wireframe illustration for file and folder drops',
-    title: 'File & folder drops',
-    detail: 'Share files or folders straight into Downloads/Keynear.',
+    alt: 'Direct file and folder transfer between phone and desktop',
+    title: 'Files and folders',
+    detail: 'Stream files and folders over local Wi-Fi with consent prompts and resume support.',
   },
   {
     id: 'clipboard',
-    src: `${ASSET_BASE}wireframes/clipboard.png`,
-    alt: 'Wireframe illustration for clipboard sync and 2FA codes',
-    title: 'Clipboard & 2FA',
-    detail: 'Sync text and images, skip passwords, forward SMS codes.',
+    alt: 'Clipboard text, image, and verification code sync between devices',
+    title: 'Clipboard and one-time codes',
+    detail:
+      'Sync text and images, skip password managers automatically, and forward SMS verification codes.',
   },
   {
     id: 'media',
-    src: `${ASSET_BASE}wireframes/media.png`,
-    alt: 'Wireframe illustration for notifications and desktop media controls',
-    title: 'Notifications & media',
-    detail: 'Reply to Android alerts on Linux and control desktop playback.',
+    alt: 'Mirrored Android notifications and desktop playback controls',
+    title: 'Notifications and media',
+    detail: 'Reply to Android notifications from your desktop and control active Linux media players.',
   },
   {
     id: 'calls',
-    src: `${ASSET_BASE}wireframes/calls.png`,
-    alt: 'Wireframe illustration for call handoff and lock-screen safety',
-    title: 'Calls & lock-screen safety',
-    detail: 'Route calls to PipeWire headsets; stay hidden while locked.',
+    alt: 'Call alerts, Bluetooth headset handoff, and lock-screen protection',
+    title: 'Calls, audio, and lock safety',
+    detail:
+      'Handle call alerts, hand off Bluetooth headsets cleanly, and keep open discovery off while locked.',
   },
 ];

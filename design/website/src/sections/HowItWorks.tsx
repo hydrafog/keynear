@@ -1,5 +1,20 @@
+import type { CSSProperties, PointerEvent } from 'react';
 import { WireframeSlot } from '../components/WireframeSlot';
 import { CAPABILITIES, PAIRING_STEPS } from '../data/site';
+
+type StaggerStyle = CSSProperties & {
+  '--kn-stagger': string;
+};
+
+function stagger(ms: number): StaggerStyle {
+  return { '--kn-stagger': `${ms}ms` };
+}
+
+function updateCardSheen(event: PointerEvent<HTMLElement>) {
+  const rect = event.currentTarget.getBoundingClientRect();
+  event.currentTarget.style.setProperty('--kn-mx', `${event.clientX - rect.left}px`);
+  event.currentTarget.style.setProperty('--kn-my', `${event.clientY - rect.top}px`);
+}
 
 export function HowItWorks() {
   return (
@@ -9,17 +24,24 @@ export function HowItWorks() {
     >
       <div className="my-auto grid w-full gap-5 sm:gap-7 lg:grid-cols-12 lg:items-center lg:gap-8">
         <div className="min-w-0 lg:col-span-4">
-          <h2 className="kn-title">How it works</h2>
-          <p className="kn-desc mt-1.5 max-w-[30ch] kn-text-secondary sm:mt-2">
-            No accounts or cloud relays.
-          </p>
+          <div className="kn-slide-stagger" style={stagger(120)}>
+            <h2 className="kn-title">How it works</h2>
+            <p className="kn-desc mt-1.5 max-w-[30ch] kn-text-secondary sm:mt-2">
+              Pair once over Bluetooth, then transfer directly over local Wi-Fi.
+            </p>
+          </div>
 
-          <ol className="mt-4 space-y-3 sm:mt-6 sm:space-y-4">
-            {PAIRING_STEPS.map((item) => (
-              <li key={item.step} className="flex items-start gap-3.5">
+          <ol className="relative mt-4 space-y-3 sm:mt-6 sm:space-y-4">
+            <span aria-hidden="true" className="kn-step-connector" />
+            {PAIRING_STEPS.map((item, idx) => (
+              <li
+                key={item.step}
+                className="kn-slide-stagger relative flex items-start gap-3.5"
+                style={stagger(240 + idx * 140)}
+              >
                 <span
                   aria-hidden="true"
-                  className="kn-surface font-mono inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold tabular-nums kn-accent-text"
+                  className="kn-surface font-mono relative z-10 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold tabular-nums kn-accent-text"
                 >
                   {item.step}
                 </span>
@@ -35,9 +57,14 @@ export function HowItWorks() {
 
         <div className="min-w-0 lg:col-span-8">
           <div className="kn-wireframe-grid">
-            {CAPABILITIES.map(({ id, src, alt, title, detail }) => (
-              <article key={id} className="kn-wireframe-cell">
-                <WireframeSlot src={src} alt={alt} />
+            {CAPABILITIES.map(({ id, alt, title, detail }, idx) => (
+              <article
+                key={id}
+                onPointerMove={updateCardSheen}
+                className="kn-wireframe-cell kn-slide-stagger"
+                style={stagger(220 + idx * 130)}
+              >
+                <WireframeSlot id={id} alt={alt} />
                 <div>
                   <h4 className="kn-heading">{title}</h4>
                   <p className="kn-caption mt-1 kn-text-secondary">{detail}</p>
