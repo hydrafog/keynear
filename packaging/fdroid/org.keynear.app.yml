@@ -18,28 +18,27 @@ Description: |
   dependencies.
 RepoType: git
 Repo: https://github.com/hydrafog/keynear
-Binaries: https://github.com/hydrafog/keynear/releases/download/v%v/app-foss-release.apk
 Builds:
-  - versionName: 1.3.0
-    versionCode: 9
-    commit: v1.3.0
+  - versionName: 1.3.1
+    versionCode: 10
+    commit: v1.3.1
     subdir: android
     ndk: 30.0.16248370
     sudo:
       - apt-get update
       - apt-get install -y --no-install-recommends protobuf-compiler cmake
     init:
-      - curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
+      - curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain 1.99.1
       - export PATH="$HOME/.cargo/bin:$PATH"
       - rustup target add aarch64-linux-android x86_64-linux-android
       - cargo install --locked cargo-ndk
     prebuild:
       - export PATH="$HOME/.cargo/bin:$PATH"
       - export ANDROID_NDK_HOME="$$NDK$$"
-      - cargo ndk -t arm64-v8a -t x86_64 -o core-ffi/src/main/jniLibs build --release --manifest-path ../Cargo.toml -p keynear-ffi
+      - cargo ndk -t arm64-v8a -t x86_64 -o core-ffi/src/main/jniLibs build --release --locked --manifest-path ../Cargo.toml -p keynear-ffi
     gradle:
       - foss
 AutoUpdateMode: Version v%v
 UpdateCheckMode: Tags
-CurrentVersion: 1.3.0
-CurrentVersionCode: 9
+CurrentVersion: 1.3.1
+CurrentVersionCode: 10

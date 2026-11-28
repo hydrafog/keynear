@@ -106,11 +106,7 @@ These guides cover the trust model, permissions, and licensing.
 </h3>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/screenshots-coverflow-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="assets/brand/screenshots-coverflow-light.png">
-    <img src="assets/brand/screenshots-coverflow-light.png" alt="Keynear Android app screenshots showing Send, Receive proximity radar, and Settings screens in a Coverflow layout" width="100%">
-  </picture>
+  <img src="assets/brand/screenshots-showcase.png" alt="Keynear Android app screenshots showing Receive proximity radar, Send files, and Settings screens over a seamless cyan-to-emerald-to-amber mesh gradient" width="100%" />
 </p>
 
 <h3 id="license">

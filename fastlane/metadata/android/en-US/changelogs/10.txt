@@ -1,0 +1,4 @@
+- Fixed BLE pairing race conditions, duplicate approval taps, and disconnect cleanup.
+- Fixed Receive screen range card, signal indicators, and visibility countdown timer.
+- Added paired-device removal from the Linux system tray and refreshed the tray header.
+- Updated dependencies and Compose BOM for Android 16 (API 36) and FUSE 3 compatibility.
