@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../state/AppProvider';
 import { Laptop, X } from 'lucide-react';
 import { INITIAL_SEND_QUEUE } from '../../data';
@@ -11,6 +11,8 @@ export function ShareSheet({ closing }: { closing: boolean }) {
   const { setShareSheetOpen, pairedDevices, sendQueue, formatBytes, startOutgoingTransfer } = useApp();
   const items = sendQueue.length ? sendQueue : INITIAL_SEND_QUEUE;
   const totalBytes = items.reduce((acc, i) => acc + i.sizeBytes, 0);
+  const [startingDeviceId, setStartingDeviceId] = useState<string | null>(null);
+  const startTimer = useRef(0);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -19,6 +21,8 @@ export function ShareSheet({ closing }: { closing: boolean }) {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [setShareSheetOpen]);
+
+  useEffect(() => () => window.clearTimeout(startTimer.current), []);
 
   return (
     <div
@@ -36,8 +40,8 @@ export function ShareSheet({ closing }: { closing: boolean }) {
 
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-kn-lg font-kn-bold">Share {pluralize(items.length, 'item')}</h2>
-            <p className="text-kn-xs tabular-nums kn-text-muted">{formatBytes(totalBytes)}</p>
+            <h2 className="text-[19px] font-kn-bold">Share {pluralize(items.length, 'item')}</h2>
+            <p className="text-kn-xs tabular-nums kn-text-muted">{formatBytes(totalBytes)} · Direct Share</p>
           </div>
           <button
             type="button"
@@ -51,19 +55,34 @@ export function ShareSheet({ closing }: { closing: boolean }) {
 
         <div className="mt-4">
           <SectionHeading>Direct Share via Keynear</SectionHeading>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2.5">
             {pairedDevices.map((dev) => (
               <button
                 key={dev.deviceId}
                 type="button"
-                onClick={() => startOutgoingTransfer(dev, items)}
-                className={`flex min-h-(--kn-size-116px) cursor-pointer flex-col items-center justify-center rounded-kn-3xl p-4 text-center transition-colors duration-(--kn-duration-150) active:scale-(--kn-press-95) kn-sys-notif ${FOCUS_RING}`}
+                onClick={() => {
+                  window.clearTimeout(startTimer.current);
+                  setStartingDeviceId(dev.deviceId);
+                  startTimer.current = window.setTimeout(() => setStartingDeviceId(null), 500);
+                  startOutgoingTransfer(dev, items);
+                }}
+                className={`flex min-h-24 w-full cursor-pointer flex-col items-stretch gap-2 rounded-kn-2xl p-3 text-left transition-colors duration-(--kn-duration-150) active:scale-(--kn-press-95) kn-surface-tonal ${FOCUS_RING}`}
               >
-                <div className="flex h-11 w-11 items-center justify-center rounded-full kn-sys-accent-tonal">
-                  <Laptop className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <span className="mt-2.5 w-full truncate text-kn-sm font-kn-semibold">{dev.displayName}</span>
-                <span className="text-kn-xs kn-text-muted">{dev.isOnline ? 'Wi-Fi ready' : 'Bluetooth'}</span>
+                <span className="flex w-full">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-kn-xl kn-loading-tonal">
+                    <Laptop className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-kn-sm font-kn-bold">{dev.displayName}</span>
+                  <span className="block truncate text-kn-xs kn-text-muted">
+                    {startingDeviceId === dev.deviceId
+                      ? 'Starting...'
+                      : dev.isOnline
+                      ? 'Ready · Wi-Fi'
+                      : 'Standby'}
+                  </span>
+                </span>
               </button>
             ))}
           </div>

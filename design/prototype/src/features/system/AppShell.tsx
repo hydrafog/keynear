@@ -30,7 +30,7 @@ export function AppShell() {
           className={`animate-kn-screen-in flex-1 ${
             !subScreen && activeTab === 'receive'
               ? 'flex flex-col overflow-hidden'
-              : 'overflow-y-auto px-4 pb-6 pt-1'
+              : 'overflow-y-auto px-4 pb-6 pt-4'
           }`}
         >
 

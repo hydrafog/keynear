@@ -99,7 +99,10 @@ export function ReceiveBanners() {
       {pairingPrompt && (
         <Card label={`Pair with ${pairingPrompt.peerName}`} className="animate-kn-modal-in space-y-3">
           <SectionHeading className="text-center">Pair with {pairingPrompt.peerName}</SectionHeading>
-          <div className="rounded-kn-xl py-2.5 text-center text-kn-2xl font-kn-bold font-kn-mono tracking-kn-code tabular-nums kn-track-well">
+          <div
+            style={{ letterSpacing: '4px' }}
+            className="rounded-kn-xl py-2.5 text-center text-kn-2xl font-kn-bold font-kn-mono tabular-nums kn-track-well"
+          >
             {pairingPrompt.verificationCode}
           </div>
           <p className="text-center text-kn-xs tabular-nums kn-text-muted">

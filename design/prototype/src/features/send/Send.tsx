@@ -4,19 +4,17 @@ import { ActionButton, SelectionTile } from '../../design-system/Controls';
 import { Card, ListGroup } from '../../design-system/Card';
 import { SectionHeading } from '../../design-system/Setting';
 import { joinMeta, pluralize } from '../../lib/format';
-import { Laptop, X, Folder, FileText, Clipboard, Send, Plus, Share2 } from 'lucide-react';
+import { Laptop, X, Folder, FileText, Clipboard, Send, Plus } from 'lucide-react';
 
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kn-focus';
 
 export function SendScreen() {
   const {
     pairedDevices,
-    nearbyPeers,
     sendQueue,
     setSendQueue,
     showTextComposer,
     setShowTextComposer,
-    setShareSheetOpen,
     customTextSnippet,
     setCustomTextSnippet,
     formatBytes,
@@ -55,6 +53,12 @@ export function SendScreen() {
   };
 
   const totalBytes = sendQueue.reduce((acc, i) => acc + i.sizeBytes, 0);
+  const sendTargets = pairedDevices.map((d) => ({
+    id: d.deviceId,
+    displayName: d.displayName,
+    subtitle: d.isOnline ? 'Connected via Wi-Fi' : 'Bluetooth standby',
+    isPrimary: d.isOnline,
+  }));
   const outgoingTransfers = transfers
     .filter((t) => t.direction === 'send' && (t.state === 'active' || t.state === 'pendingConsent'))
     .slice(0, 2);
@@ -137,14 +141,6 @@ export function SendScreen() {
                 {joinMeta(pluralize(sendQueue.length, 'item'), formatBytes(totalBytes))}
               </span>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShareSheetOpen(true)}
-                  aria-label="Share queued items"
-                  className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-kn-xl transition-all duration-(--kn-duration-press) ease-(--ease-kn-tactile) active:scale-(--kn-press-95) ${FOCUS_RING} kn-surface-tonal kn-surface-hover kn-text-secondary`}
-                >
-                  <Share2 className="h-5 w-5" aria-hidden="true" />
-                </button>
                 <button
                   type="button"
                   onClick={() => setSendQueue([])}
@@ -251,20 +247,15 @@ export function SendScreen() {
       <section>
         <SectionHeading>Send to</SectionHeading>
         <ListGroup>
-          {[
-            ...pairedDevices.map((d) => ({
-              id: d.deviceId,
-              displayName: d.displayName,
-              subtitle: d.connectionLabel,
-              isPrimary: d.isOnline,
-            })),
-            ...nearbyPeers.map((p) => ({
-              id: p.presenceToken,
-              displayName: p.displayName,
-              subtitle: joinMeta('Nearby', `${p.rssi} dBm`),
-              isPrimary: false,
-            })),
-          ].map((target) => (
+          {sendTargets.length === 0 && (
+            <div className="flex min-h-(--kn-size-68px) items-center gap-3 rounded-kn-xl px-4 py-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-kn-xl kn-loading-tonal">
+                <Laptop className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <span className="text-kn-base font-kn-semibold">No paired devices</span>
+            </div>
+          )}
+          {sendTargets.map((target) => (
             <div
               key={target.id}
               className="flex min-h-(--kn-size-68px) items-center justify-between gap-3 rounded-kn-xl px-4 py-3"

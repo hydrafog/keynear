@@ -94,7 +94,7 @@ export function Shade({ closing }: { closing: boolean }) {
               <div className="truncate text-kn-sm font-kn-bold">Keynear</div>
               <div className="truncate text-kn-xs tabular-nums opacity-85">
                 {visibilityMode === 'everyoneNearby'
-                  ? joinMeta(VISIBILITY_LABELS.everyoneNearby.short, formatCountdown(everyoneNearbySecondsLeft))
+                  ? `${VISIBILITY_LABELS.everyoneNearby.short} (${formatCountdown(everyoneNearbySecondsLeft)})`
                   : VISIBILITY_LABELS[visibilityMode].full}
               </div>
             </div>

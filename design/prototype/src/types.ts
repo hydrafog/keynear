@@ -11,6 +11,10 @@ export interface DaemonConfig {
   ignoredMimeTypes: string[];
   notifyAutoAcceptComplete: boolean;
   notificationMirrorEnabled: boolean;
+  audioContinuityEnabled: boolean;
+  proximityLockEnabled: boolean;
+  presenceGatingEnabled: boolean;
+  proximityDistanceMeters: number;
 }
 
 export type PermissionKey =

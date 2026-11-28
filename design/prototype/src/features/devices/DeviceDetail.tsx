@@ -2,7 +2,6 @@ import { useApp } from '../../state/AppProvider';
 import { Laptop, RefreshCw, Trash2 } from 'lucide-react';
 import { Switch } from '../../design-system/Switch';
 import { Card } from '../../design-system/Card';
-import { joinMeta } from '../../lib/format';
 
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kn-focus';
 
@@ -11,19 +10,19 @@ export function DeviceDetail() {
   if (!selectedDevice) return null;
   return (
     <div className="space-y-4">
-      <Card className="flex items-center gap-4">
+      <Card className="flex items-center gap-4 p-5">
         <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-kn-xl kn-loading-tonal">
           <Laptop className="h-7 w-7" aria-hidden="true" />
         </div>
         <div className="min-w-0">
           <div className="truncate text-kn-lg font-kn-bold">{selectedDevice.displayName}</div>
           <div className="text-kn-sm kn-text-muted">
-            {joinMeta(selectedDevice.connectionLabel, `Paired ${selectedDevice.pairedAt}`)}
+            {selectedDevice.isOnline ? 'Connected via Wi-Fi' : 'Bluetooth standby'} ({selectedDevice.pairedAt})
           </div>
         </div>
       </Card>
 
-      <Card label="Device details" className="space-y-5">
+      <Card label="Device details" className="space-y-5 p-5">
         <form onSubmit={saveDeviceName}>
           <label
             htmlFor="device-name-input"
@@ -66,17 +65,17 @@ export function DeviceDetail() {
         <dl className="space-y-3.5 pt-1 text-kn-sm">
           <div className="flex items-center justify-between gap-2">
             <dt className="kn-text-muted">Key fingerprint</dt>
-            <dd className="min-w-0 break-all text-right text-kn-xs font-kn-mono">
-              {selectedDevice.staticX25519Pubkey.slice(0, 19)}…
+            <dd className="min-w-0 truncate text-right text-kn-xs font-kn-semibold">
+              {selectedDevice.staticX25519Pubkey}
             </dd>
           </div>
           <div className="flex items-center justify-between gap-2">
             <dt className="kn-text-muted">Bluetooth address</dt>
-            <dd className="min-w-0 break-all text-right text-kn-xs font-kn-mono">{selectedDevice.lastBleAddress}</dd>
+            <dd className="min-w-0 truncate text-right text-kn-xs font-kn-semibold">{selectedDevice.lastBleAddress || 'Unavailable'}</dd>
           </div>
           <div className="flex items-center justify-between gap-2">
             <dt className="kn-text-muted">Local Wi-Fi endpoint</dt>
-            <dd className="min-w-0 break-all text-right text-kn-xs font-kn-mono">{selectedDevice.lastLanAddress}</dd>
+            <dd className="min-w-0 truncate text-right text-kn-xs font-kn-semibold">{selectedDevice.lastLanAddress || 'Standby'}</dd>
           </div>
         </dl>
       </Card>

@@ -12,7 +12,7 @@ import {
 } from 'react';
 import { INITIAL_CONFIG, INITIAL_NEARBY_PEERS, INITIAL_PAIRED_DEVICES, INITIAL_PERMISSIONS, INITIAL_SEND_QUEUE, INITIAL_TRANSFERS } from '../data';
 import { useCarinaState } from './useCarinaState';
-import { pluralize } from '../lib/format';
+import { pluralize, VISIBILITY_LABELS } from '../lib/format';
 import { applyAccent, DEFAULT_ACCENT } from '../lib/accent';
 import type {
   ActiveTab,
@@ -71,7 +71,6 @@ export function useAppState() {
       setEveryoneNearbySecondsLeft((prev) => {
         if (prev <= 1) {
           setConfig((c) => ({ ...c, visibilityMode: 'pairedOnly' }));
-          showSnackbar('Everyone nearby expired. Reverted to Paired only.');
           return 600;
         }
         return prev - 1;
@@ -193,12 +192,11 @@ export function useAppState() {
     setConfig((c) => ({ ...c, visibilityMode: nextMode }));
     if (nextMode === 'everyoneNearby') {
       setEveryoneNearbySecondsLeft(600);
-      showSnackbar('Visible to everyone nearby for 10 minutes.');
-    } else if (nextMode === 'pairedOnly') {
-      showSnackbar('Listening for paired computers.');
-    } else {
-      showSnackbar('Visibility set to hidden.');
     }
+    const label = nextMode === 'everyoneNearby'
+      ? `${VISIBILITY_LABELS.everyoneNearby.full} (10 min)`
+      : VISIBILITY_LABELS[nextMode].full;
+    showSnackbar(`Visibility: ${label}`);
   };
 
   const handleCycleQuickSettingsTile = () => {

@@ -21,6 +21,10 @@ export const INITIAL_CONFIG: DaemonConfig = {
   ignoredMimeTypes: ['x-kde-passwordManagerHint', 'application/x-password'],
   notifyAutoAcceptComplete: true,
   notificationMirrorEnabled: true,
+  audioContinuityEnabled: true,
+  proximityLockEnabled: true,
+  presenceGatingEnabled: true,
+  proximityDistanceMeters: 3.0,
 };
 
 export const INITIAL_PERMISSIONS: PermissionsState = {

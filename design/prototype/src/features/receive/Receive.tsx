@@ -7,7 +7,7 @@ import { useOrbitRate } from '../../lib/useOrbitRate';
 import type { VisibilityMode } from '../../types';
 import { WaveMapCanvas } from './WaveMapCanvas';
 import { ReceiveBanners } from './ReceiveBanners';
-import { ShieldCheck, Laptop, ChevronRight, AlertTriangle, Radio, EyeOff, Smartphone } from 'lucide-react';
+import { ShieldCheck, Laptop, ChevronRight, Radio, EyeOff, Smartphone } from 'lucide-react';
 
 // The three-up control is too narrow for "Everyone nearby", so it uses the short labels.
 const VISIBILITY_MODES = [
@@ -23,8 +23,8 @@ const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus
 
 export function ReceiveScreen() {
   const {
-    darkMode, setSubScreen, config, everyoneNearbySecondsLeft, showAllDevicesSheet,
-    setShowAllDevicesSheet, missingPermissionsCount, formatCountdown, handleVisibilityChange,
+    darkMode, config, everyoneNearbySecondsLeft, showAllDevicesSheet,
+    setShowAllDevicesSheet, formatCountdown, handleVisibilityChange,
     triggerBlePairing, openDeviceDetail, mapPins, visibilityIndex, pairingPrompt, transfers,
     dismissedTransferIds,
     accentColor,
@@ -114,21 +114,7 @@ export function ReceiveScreen() {
 
   return (
     <div className="kn-scroll-hidden flex flex-1 flex-col overflow-y-auto">
-      <div className="relative z-20 shrink-0 space-y-2.5 px-4 pt-3">
-        {missingPermissionsCount > 0 && (
-          <button
-            type="button"
-            onClick={() => setSubScreen('permissions')}
-            className={`animate-kn-fade-in flex min-h-(--kn-size-52px) w-full cursor-pointer items-center justify-between rounded-kn-2xl px-4 py-3 text-left transition-all duration-(--kn-duration-150) active:scale-(--kn-press-98) ${FOCUS_RING} kn-error-tonal`}
-          >
-            <span className="flex items-center gap-2.5 text-kn-sm font-kn-bold">
-              <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <span>{pluralize(missingPermissionsCount, 'Android permission')} required</span>
-            </span>
-            <ChevronRight className="h-5 w-5 shrink-0" aria-hidden="true" />
-          </button>
-        )}
-
+      <div className="relative z-20 shrink-0 space-y-2 px-4 pt-2">
         <div className="rounded-kn-2xl p-1.5 kn-track-well">
           <div
             ref={segTrackRef}

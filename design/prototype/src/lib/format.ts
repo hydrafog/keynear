@@ -2,7 +2,7 @@ import type { VisibilityMode } from '../types';
 
 export const VISIBILITY_LABELS: Record<VisibilityMode, { full: string; short: string }> = {
   hidden: { full: 'Hidden', short: 'Hidden' },
-  pairedOnly: { full: 'Paired only', short: 'Paired' },
+  pairedOnly: { full: 'Paired devices only', short: 'Paired' },
   everyoneNearby: { full: 'Everyone nearby', short: 'Everyone' },
 };
 
