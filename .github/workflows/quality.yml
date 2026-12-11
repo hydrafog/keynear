@@ -102,7 +102,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: DeterminateSystems/nix-installer-action@v23
-      - uses: cachix/cachix-action@v16
+      - uses: cachix/cachix-action@v18
         with:
           name: hydrafog
           authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
