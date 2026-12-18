@@ -37,7 +37,7 @@ default = []
 fuse = ["dep:fuser", "dep:libc"]
 
 [dependencies.fuser]
-version = "0.19"
+version = "0.20"
 optional = true
 default-features = false
 
