@@ -23,7 +23,7 @@ hkdf = "0.13"
 hmac = "0.13"
 iroh = { version = "1.4.1", default-features = false, features = ["tls-aws-lc-rs"] }
 ksni = "0.3.7"
-mdns-sd = "0.22.0"
+mdns-sd = "0.23.1"
 oo7 = "0.7"
 pipewire = "0.10.1"
 proptest = "1.12.0"
@@ -40,7 +40,7 @@ tokio = { version = "1", features = ["full"] }
 toml = "1.2"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-uniffi = "0.32"
+uniffi = "0.33"
 uuid = { version = "1.29", features = ["v4"] }
 wayland-client = "0.31.15"
 wayland-protocols = { version = "0.32.13", features = ["client", "staging"] }
